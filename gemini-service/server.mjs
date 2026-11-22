@@ -242,7 +242,11 @@ async function handle(request, response) {
       16384
     );
     const result = normalizePrResponse(payload);
-    if (!result.content) throw new ServiceError(502, 'gemini_bad_response', 'Gemini returned no content.');
+    if (!result.content) {
+      const keys = Object.keys(payload || {}).join(', ') || 'none';
+      const sample = safeErrorDetail(JSON.stringify(payload || {}));
+      throw new ServiceError(502, 'gemini_bad_response', `Gemini returned no content. JSON keys: ${keys}. Sample: ${sample}`);
+    }
     send(response, 200, { ...result, model: MODEL, module: input.moduleKey, tone: input.tone, length: input.length, grounded: true });
     return;
   }
