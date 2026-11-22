@@ -1,0 +1,28 @@
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Never copy secrets or local runtime data into an image.
+.env
+.env.*
+!.env.example
+instance/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+.tools/
+gemini-service/node_modules/
+
+# Local development files.
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

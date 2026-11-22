@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${PORT:-5000}:5000"
+    environment:
+      PORT: 5000
+      DATABASE_PATH: /data/reporead.db
+      SECRET_KEY: ${SECRET_KEY:-replace-with-a-random-secret}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_TIMEOUT: ${GITHUB_TIMEOUT:-20}
+      ALLOW_PRIVATE_REPOS: ${ALLOW_PRIVATE_REPOS:-0}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_SERVICE_URL: http://127.0.0.1:5051
+      GEMINI_SERVICE_PORT: 5051
+      GEMINI_SERVICE_AUTOSTART: 1
+      GEMINI_REQUEST_TIMEOUT: ${GEMINI_REQUEST_TIMEOUT:-120}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+    volumes:
+      - reporead-data:/data
+    restart: unless-stopped
+
+volumes:
+  reporead-data:

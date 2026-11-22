@@ -81,8 +81,11 @@ RepoRead-AI/
 │   └── 500.html
 ├── tests/
 ├── tools/audit_colors.py
-├── docs/TRACEABILITY.md
+├── docs/{TRACEABILITY,DEPLOYMENT}.md
+├── Dockerfile
+├── docker-compose.yml
 ├── requirements.txt
+├── requirements-prod.txt
 ├── .env.example
 └── README.md
 ```
@@ -211,6 +214,22 @@ These limits keep large repositories and AI prompts bounded. When a limit is rea
 Open **http://127.0.0.1:5000**. The Gemini sidecar starts automatically on the first Q&A or PR request when the key, runtime and SDK are present.
 
 The default Flask development server binds to `127.0.0.1` only. For production, use a WSGI server such as Waitress or Gunicorn behind HTTPS, and point `DATABASE_PATH` at a persistent volume.
+
+## Deploy
+
+A ready-to-use single-container setup is included:
+
+- `Dockerfile` — Python 3.12 + Node 22 + Waitress + `@google/genai`
+- `docker-compose.yml` — local/VPS deployment with a persistent named volume
+- `docs/DEPLOYMENT.md` — step-by-step instructions for Docker, Render, Railway and Fly.io
+
+Quick local container test:
+
+```powershell
+docker compose --env-file .env.local up -d --build
+```
+
+Set secrets as hosting-platform environment variables, mount a volume at `/data`, and set `DATABASE_PATH=/data/reporead.db`. Keep the service at one instance because SQLite is a local-file database.
 
 ## Test with a real repository
 
