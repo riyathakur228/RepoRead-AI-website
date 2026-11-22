@@ -88,7 +88,7 @@ function translateSdkError(error) {
   return new ServiceError(502, 'gemini_unavailable', 'Gemini could not generate a response. Check the API key, model name and network connection.');
 }
 
-async function generateJson(system, prompt, maxOutputTokens = 4096) {
+async function generateJson(system, prompt, maxOutputTokens = 16384) {
   const ai = getClient();
   let response;
   try {
@@ -99,6 +99,7 @@ async function generateJson(system, prompt, maxOutputTokens = 4096) {
         systemInstruction: system,
         temperature: 0.2,
         maxOutputTokens,
+        thinkingConfig: { thinkingLevel: 'minimal' },
         responseMimeType: 'application/json',
       },
     });
@@ -201,7 +202,7 @@ async function handle(request, response) {
     const payload = await generateJson(
       systemInstructionFor('mentor'),
       buildPrPrompt({ moduleKey: input.moduleKey, tone: input.tone, length: input.length, context: input.repoContext, userDetails: input.userDetails }),
-      4096
+      16384
     );
     const result = normalizePrResponse(payload);
     if (!result.content) throw new ServiceError(502, 'gemini_bad_response', 'Gemini returned no content.');
