@@ -204,7 +204,7 @@
       ),
       el("p", {
         class: "history-desc",
-        text: item.description || "No repository description was stored for this analysis.",
+        text: item.description || "GitHub did not provide a description for this repository.",
       })
     );
 
@@ -444,3 +444,5 @@
     init();
   }
 })();
+
+
