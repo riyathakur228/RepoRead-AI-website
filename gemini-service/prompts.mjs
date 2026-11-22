@@ -69,6 +69,19 @@ Return exactly one JSON object with this shape and no surrounding text:
 }`;
 }
 
+export function systemInstructionForPr() {
+  return `You are the PR Studio writer for RepoRead AI. You create polished public-relations copy from verified repository evidence.
+
+${GROUNDING_RULES}
+Return exactly one JSON object with this shape and no surrounding text:
+{
+  "content": "the finished communication asset in markdown",
+  "verifiedFacts": ["short repository facts used, with paths in backticks"],
+  "unknowns": ["information the repository does not establish"],
+  "userClaimsUsed": ["claims taken from the user details field"]
+}`;
+}
+
 export function buildAskPrompt({ question, context, chatHistory = [] }) {
   const transcript = (Array.isArray(chatHistory) ? chatHistory : [])
     .slice(-8)

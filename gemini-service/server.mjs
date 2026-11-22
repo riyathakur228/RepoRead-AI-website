@@ -16,6 +16,7 @@ import {
   TONES,
   LENGTHS,
   systemInstructionFor,
+  systemInstructionForPr,
   buildAskPrompt,
   buildPrPrompt,
 } from './prompts.mjs';
@@ -237,7 +238,7 @@ async function handle(request, response) {
   if (url.pathname === '/pr/generate' && request.method === 'POST') {
     const input = validatePr(await readBody(request));
     const payload = await generateJson(
-      systemInstructionFor('mentor'),
+      systemInstructionForPr(),
       buildPrPrompt({ moduleKey: input.moduleKey, tone: input.tone, length: input.length, context: input.repoContext, userDetails: input.userDetails }),
       16384
     );
