@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Settings — RepoRead AI{% endblock %}
+{% block body_class %}page-settings{% endblock %}
+
+{% block content %}
+<section class="studio-page">
+  <div class="container">
+    <div class="studio-header">
+      <div>
+        <span class="section-kicker">Settings &amp; status</span>
+        <h1>Configuration at a glance.</h1>
+        <p>Secret values are never displayed. This page only reports whether each integration is configured, which model is active, and where persistent records live.</p>
+      </div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">Open Analyzer</a>
+    </div>
+
+    <div class="settings-grid">
+      <article class="panel-card">
+        <div class="panel-card-head"><div><span class="section-kicker">Integrations</span><h2>API status</h2></div></div>
+        <div class="settings-rows" id="settingsIntegrations"><p class="muted-note">Loading status…</p></div>
+      </article>
+      <article class="panel-card">
+        <div class="panel-card-head"><div><span class="section-kicker">Persistence</span><h2>Stored records</h2></div></div>
+        <div class="settings-rows" id="settingsStorage"><p class="muted-note">Loading status…</p></div>
+      </article>
+      <article class="panel-card">
+        <div class="panel-card-head"><div><span class="section-kicker">Local setup</span><h2>Environment variables</h2></div></div>
+        <pre class="settings-code">GEMINI_API_KEY=
+GITHUB_TOKEN=</pre>
+        <p class="muted-note">Copy <code>.env.example</code> to <code>.env.local</code>, add your own keys, then restart the server. Both files are Git-ignored; never paste keys into a browser, document or chat.</p>
+      </article>
+      <article class="panel-card">
+        <div class="panel-card-head"><div><span class="section-kicker">Safety</span><h2>How data is handled</h2></div></div>
+        <ul class="settings-list">
+          <li>GitHub URLs are parsed into owner/repo before fixed api.github.com calls; no arbitrary URL fetching.</li>
+          <li>Repository code is never executed. Secret-like files are blocked from the file endpoint.</li>
+          <li>Analysis history, chats and PR drafts use a local SQLite file at a configurable persistent path.</li>
+          <li>Gemini answers are grounded in saved repository context; unsupported paths are removed.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="chat-error" id="settingsError" hidden><p id="settingsErrorMessage"></p></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}" defer></script>
+{% endblock %}

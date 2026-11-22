@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Analysis history — RepoRead AI{% endblock %}
+{% block body_class %}page-history{% endblock %}
+
+{% block content %}
+<section class="history-page">
+  <div class="container history-container">
+    <header class="history-header">
+      <div>
+        <a class="back-link" href="{{ url_for('index') }}">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5 4 10l5 5"></path></svg>
+          Home
+        </a>
+        <span class="section-kicker">SQLite analysis log</span>
+        <h1>Every repository you have read.</h1>
+        <p>Saved analyses reopen without another GitHub request. File explanations are cached per analysis, and failed attempts stay visible with their error code.</p>
+      </div>
+      <div class="history-header-actions">
+        <button class="btn btn-secondary" id="refreshHistoryBtn" type="button">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 4v4h-4"></path></svg>
+          Refresh
+        </button>
+        <a class="btn btn-primary" href="{{ url_for('dashboard') }}">New analysis</a>
+      </div>
+    </header>
+
+    <div class="history-stats" id="historyStats">
+      <div class="stat-card"><span>Total analyses</span><strong id="historyTotal">0</strong><small>rows in SQLite</small></div>
+      <div class="stat-card"><span>Completed</span><strong id="historyCompleted">0</strong><small>with stored outputs</small></div>
+      <div class="stat-card"><span>Repositories</span><strong id="historyRepositories">0</strong><small>distinct owner/repo</small></div>
+    </div>
+
+    <div class="history-toolbar">
+      <div class="tree-search history-search">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+        <input id="historySearch" type="search" placeholder="Filter by repository, language or status…" autocomplete="off" aria-label="Filter analysis history">
+        <button class="icon-button" id="clearHistorySearch" type="button" aria-label="Clear filter" hidden>×</button>
+      </div>
+      <div class="history-filter-row" role="group" aria-label="Filter by status">
+        <button class="filter-chip is-active" type="button" data-status="all">All</button>
+        <button class="filter-chip" type="button" data-status="completed">Completed</button>
+        <button class="filter-chip" type="button" data-status="failed">Failed</button>
+        <button class="filter-chip" type="button" data-status="processing">Processing</button>
+      </div>
+    </div>
+
+    <div id="historyLoading" class="history-loading" hidden>
+      <div class="loading-card slim">
+        <span class="loader-ring small" aria-hidden="true"></span>
+        <div><strong>Reading saved analyses…</strong><p>Loading rows from the local SQLite history.</p></div>
+      </div>
+    </div>
+
+    <div id="historyError" class="analysis-error" hidden>
+      <div class="error-card">
+        <span class="error-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5"></path><circle cx="12" cy="17" r=".6" fill="currentColor"></circle><path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg>
+        </span>
+        <div>
+          <span class="section-kicker">History unavailable</span>
+          <h2>Could not load saved analyses.</h2>
+          <p id="historyErrorMessage"></p>
+          <div class="error-actions"><button class="btn btn-primary" id="retryHistoryBtn" type="button">Try again</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="historyEmpty" class="empty-state slim" hidden>
+      <div class="empty-orbit" aria-hidden="true">
+        <span class="orbit-node one"></span><span class="orbit-node two"></span><span class="orbit-node three"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"></path><circle cx="12" cy="12" r="9"></circle></svg>
+      </div>
+      <span class="section-kicker">No saved analyses</span>
+      <h2>Your study trail is empty.</h2>
+      <p>Analyse a public repository and it will appear here automatically.</p>
+      <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Analyse your first repository</a>
+    </div>
+
+    <div id="historyList" class="history-list" hidden></div>
+
+    <div class="history-foot" id="historyFoot" hidden>
+      <span id="historyCountLabel" class="muted-note"></span>
+      <button class="btn btn-secondary btn-sm" id="historyLoadMore" type="button" hidden>Load more</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}" defer></script>
+{% endblock %}

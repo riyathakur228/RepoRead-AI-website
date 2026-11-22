@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}PR Studio — RepoRead AI{% endblock %}
+{% block body_class %}page-studio{% endblock %}
+
+{% block content %}
+<section class="studio-page">
+  <div class="container">
+    <div class="studio-header">
+      <div>
+        <span class="section-kicker">Public Relations Studio</span>
+        <h1>Turn repository facts into professional communication.</h1>
+        <p>PR here means <strong>Public Relations</strong>, not pull requests. Choose a saved repository analysis, add context only you can supply, and Gemini will write copy grounded in verified repository evidence.</p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('dashboard') }}">Analyze a repository</a>
+    </div>
+
+    <div class="studio-trust">
+      <span><strong>Verified first:</strong> features come from loaded files and metadata.</span>
+      <span><strong>Separate claims:</strong> your details are kept distinct from repository facts.</span>
+      <span><strong>No invention:</strong> missing information is listed as UNKNOWN.</span>
+    </div>
+
+    <div class="studio-empty" id="studioEmpty" hidden>
+      <h2>No completed analysis is available yet.</h2>
+      <p>Analyze a public GitHub repository first. PR Studio reads its saved evidence from the local database.</p>
+      <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Go to Repository Analyzer</a>
+    </div>
+
+    <div class="studio-grid" id="studioGrid" hidden>
+      <aside class="panel-card studio-source">
+        <div class="panel-card-head"><div><span class="section-kicker">1 · Source</span><h2>Repository &amp; inputs</h2></div></div>
+
+        <label class="field-label" for="prAnalysis">Completed analysis</label>
+        <select id="prAnalysis" class="field-input"></select>
+
+        <div class="source-summary" id="prSourceSummary">
+          <p class="muted-note">Select an analysis to see its verified facts.</p>
+        </div>
+
+        <div class="module-picker" role="tablist" aria-label="PR content type">
+          <button class="module-btn is-active" type="button" data-module="press_release" aria-selected="true">Press Release</button>
+          <button class="module-btn" type="button" data-module="linkedin" aria-selected="false">LinkedIn Post</button>
+          <button class="module-btn" type="button" data-module="pitch" aria-selected="false">Project Pitch</button>
+          <button class="module-btn" type="button" data-module="media_kit" aria-selected="false">Media Kit</button>
+          <button class="module-btn" type="button" data-module="introduction" aria-selected="false">Introduction</button>
+        </div>
+        <p class="module-description" id="prModuleDescription">A professional, media-friendly press release built from verified repository evidence.</p>
+
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="prTone">Tone</label>
+            <select id="prTone" class="field-input">
+              <option value="professional">Professional</option>
+              <option value="conversational">Conversational</option>
+              <option value="technical">Technical</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="prLength">Length</label>
+            <select id="prLength" class="field-input">
+              <option value="short">Short</option>
+              <option value="standard" selected>Standard</option>
+              <option value="detailed">Detailed</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="prDetails">Additional details you can verify <span class="optional">(optional)</span></label>
+        <textarea id="prDetails" class="field-input" rows="5" maxlength="4000" placeholder="Creator name, intended audience, launch context, screenshots you actually have…"></textarea>
+        <p class="muted-note">Anything typed here is treated as a user-provided claim, never as a repository fact.</p>
+
+        <button class="btn btn-primary btn-block" id="prGenerateBtn" type="button">Generate with Gemini</button>
+      </aside>
+
+      <section class="panel-card studio-preview">
+        <div class="panel-card-head">
+          <div><span class="section-kicker">2 · Preview</span><h2 id="prPreviewTitle">Press Release</h2></div>
+          <span class="source-badge" id="prModelBadge">Gemini</span>
+        </div>
+
+        <div class="studio-placeholder" id="prPlaceholder">
+          <div class="empty-orbit small" aria-hidden="true"><span class="orbit-node one"></span><span class="orbit-node two"></span></div>
+          <h3>Your generated copy will appear here.</h3>
+          <p>Edit it freely, regenerate a new version, copy it, or save it to this analysis history.</p>
+        </div>
+
+        <div class="studio-result" id="prResult" hidden>
+          <label class="field-label" for="prEditor">Editable content</label>
+          <textarea id="prEditor" class="pr-editor" spellcheck="true" aria-label="Generated PR content"></textarea>
+          <div class="studio-actions">
+            <button class="btn btn-secondary btn-sm" id="prRegenerateBtn" type="button">Regenerate</button>
+            <button class="btn btn-primary btn-sm" id="prCopyBtn" type="button">Copy</button>
+            <button class="btn btn-ghost btn-sm" id="prSaveBtn" type="button">Save version</button>
+          </div>
+          <div class="studio-evidence" id="prEvidence"></div>
+        </div>
+
+        <div class="studio-loading" id="prLoading" hidden><span class="mini-spinner"></span> Gemini is writing grounded copy…</div>
+        <div class="chat-error" id="prError" hidden><p id="prErrorMessage"></p></div>
+
+        <div class="saved-versions">
+          <div class="panel-card-head"><div><span class="section-kicker">Saved versions</span><h3>Stored in SQLite</h3></div></div>
+          <div id="prSavedList" class="saved-list"><p class="muted-note">No saved versions for this analysis.</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pr_studio.js') }}" defer></script>
+{% endblock %}

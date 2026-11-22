@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="RepoRead AI helps students and beginner developers understand any public GitHub repository through an interactive tree, grounded file explanations, execution flow and evidence-based setup steps.">
+  <title>{% block title %}RepoRead AI — GitHub Repository Architecture & README Summarizer{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/studio.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="site-glow" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="nav-shell">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="RepoRead AI home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3H5a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path>
+            <path d="M19 3h-2a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path>
+            <path d="M7 13.5H5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3.5a2 2 0 0 0-2-2Z"></path>
+            <path d="M12 6.5v5M12 11.5H8.5M12 11.5h3.5M12 11.5v4"></path>
+          </svg>
+        </span>
+        <span class="brand-text">RepoRead <span>AI</span></span>
+      </a>
+
+      <nav class="nav-links" id="primaryNav" aria-label="Primary navigation">
+        <a href="{{ url_for('dashboard') }}" class="{{ 'is-active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+        <a href="{{ url_for('dashboard') }}#panel-explorer">Repository Analyzer</a>
+        <a href="{{ url_for('dashboard') }}#panel-chat">AI Code Assistant</a>
+        <a href="{{ url_for('pr_studio_page') }}" class="{{ 'is-active' if active_page == 'pr_studio' else '' }}">PR Studio</a>
+        <a href="{{ url_for('history_page') }}" class="{{ 'is-active' if active_page == 'history' else '' }}">Analysis History</a>
+        <a href="{{ url_for('settings_page') }}" class="{{ 'is-active' if active_page == 'settings' else '' }}">Settings</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm nav-history" href="{{ url_for('history_page') }}">History</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">
+          <span>Analyse repo</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"></path></svg>
+        </a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="primaryNav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-shell">
+      <div class="footer-brand">
+        <a class="brand brand-small" href="{{ url_for('index') }}">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 3H5a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path>
+              <path d="M19 3h-2a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path>
+              <path d="M7 13.5H5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3.5a2 2 0 0 0-2-2Z"></path>
+              <path d="M12 6.5v5M12 11.5H8.5M12 11.5h3.5M12 11.5v4"></path>
+            </svg>
+          </span>
+          <span class="brand-text">RepoRead <span>AI</span></span>
+        </a>
+        <p>Repository understanding for students and beginner developers. Public repositories only.</p>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('dashboard') }}">Analyse</a>
+        <a href="{{ url_for('pr_studio_page') }}">PR Studio</a>
+        <a href="{{ url_for('history_page') }}">History</a>
+        <a href="{{ url_for('settings_page') }}">Settings</a>
+        <a href="https://docs.github.com/en/rest" target="_blank" rel="noopener noreferrer">GitHub REST API</a>
+      </div>
+      <div class="footer-meta">
+        <span>CSL120 · B.Tech CSE · The NorthCap University</span>
+        <span>Not affiliated with GitHub. No repository code is executed.</span>
+        <span>© {{ current_year }} RepoRead AI</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="{{ url_for('static', filename='js/api.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/markdown.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

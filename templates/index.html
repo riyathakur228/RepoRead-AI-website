@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}RepoRead AI — Understand any GitHub repository in minutes{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="container hero-layout">
+    <div class="hero-copy">
+      <div class="eyebrow-pill">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        GitHub repository intelligence for students
+      </div>
+      <h1>Understand Any <span class="text-accent">GitHub Repository</span> in Minutes.</h1>
+      <p class="hero-lede">
+        Stop opening folders at random. RepoRead AI maps the architecture, explains the files that matter,
+        visualises module connections and builds a setup guide that cites its evidence.
+      </p>
+
+      <form class="repo-form hero-form" id="landingRepoForm" novalidate>
+        <label class="sr-only" for="landingRepoUrl">Public GitHub repository URL</label>
+        <div class="repo-input-shell">
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.3-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.9 2.8 5.8 3.1 5.8 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"></path></svg>
+          </span>
+          <input id="landingRepoUrl" name="repo_url" type="url" autocomplete="off" spellcheck="false"
+                 placeholder="https://github.com/expressjs/express" aria-describedby="landingUrlHint landingFormError">
+          <button class="btn btn-primary" type="submit" id="landingAnalyseBtn">
+            <span>Analyse Repository</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"></path></svg>
+          </button>
+        </div>
+        <p class="field-error" id="landingFormError" role="alert" hidden></p>
+        <p class="input-hint" id="landingUrlHint">Paste a public repository root URL. We never execute repository code.</p>
+      </form>
+
+      <div class="sample-row" aria-label="Example repositories">
+        <span>Try:</span>
+        <button class="sample-chip" type="button" data-repo="https://github.com/expressjs/express">expressjs/express</button>
+        <button class="sample-chip" type="button" data-repo="https://github.com/pallets/flask">pallets/flask</button>
+        <button class="sample-chip" type="button" data-repo="https://github.com/sindresorhus/got">sindresorhus/got</button>
+        <button class="btn btn-secondary btn-sm" id="landingSampleBtn" type="button">Try a Sample Repository</button>
+      </div>
+
+      <ul class="trust-list">
+        <li>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10 3 3 7-7"></path></svg>
+          Live GitHub REST API data
+        </li>
+        <li>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10 3 3 7-7"></path></svg>
+          Source-cited explanations
+        </li>
+        <li>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10 3 3 7-7"></path></svg>
+          Works without an AI key
+        </li>
+      </ul>
+    </div>
+
+    <div class="hero-visual" aria-label="Illustrative interface preview">
+      <div class="preview-window">
+        <div class="preview-topbar">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="preview-title">reporead / analysis workspace</span>
+          <span class="preview-badge">Preview</span>
+        </div>
+        <div class="preview-body">
+          <div class="preview-sidebar">
+            <div class="preview-repo">
+              <span class="repo-avatar">R</span>
+              <div><strong>repository</strong><small>main</small></div>
+            </div>
+            <div class="tree-skeleton">
+              <div class="tree-line"><span class="folder-glyph"></span><i style="width:58%"></i></div>
+              <div class="tree-line indent"><span class="file-glyph"></span><i style="width:72%"></i></div>
+              <div class="tree-line indent"><span class="file-glyph accent"></span><i style="width:48%"></i></div>
+              <div class="tree-line indent"><span class="file-glyph"></span><i style="width:64%"></i></div>
+              <div class="tree-line"><span class="folder-glyph"></span><i style="width:43%"></i></div>
+              <div class="tree-line"><span class="file-glyph"></span><i style="width:55%"></i></div>
+            </div>
+            <div class="preview-mode"><span class="status-dot"></span> Evidence mode</div>
+          </div>
+          <div class="preview-main">
+            <div class="preview-file-head">
+              <span class="file-type-badge">PY</span>
+              <div><strong>selected_file.py</strong><small>Explained from source evidence</small></div>
+            </div>
+            <div class="preview-lines">
+              <i style="width:88%"></i><i style="width:73%"></i><i style="width:94%"></i>
+            </div>
+            <div class="preview-flow">
+              <span class="flow-node">entry</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node">routes</span>
+              <span class="flow-arrow">→</span>
+              <span class="flow-node">services</span>
+              <span class="flow-arrow dashed">⇢</span>
+              <span class="flow-node muted">data</span>
+            </div>
+            <div class="preview-setup">
+              <span class="preview-label">SETUP EVIDENCE</span>
+              <div class="setup-skeleton"><span class="code-dot"></span><i style="width:76%"></i><span class="source-tag">README</span></div>
+              <div class="setup-skeleton"><span class="code-dot"></span><i style="width:54%"></i><span class="source-tag">manifest</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="preview-float preview-float-one">
+        <span class="float-icon">✓</span>
+        <div><strong>Grounded</strong><small>No invented paths</small></div>
+      </div>
+      <div class="preview-float preview-float-two">
+        <span class="float-icon alt">⌘</span>
+        <div><strong>Traceable</strong><small>Source references</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="hero-metrics" aria-label="Product capabilities">
+      <div class="metric"><strong>Dual-panel</strong><span>tree + explanation workspace</span></div>
+      <div class="metric"><strong>Static analysis</strong><span>imports, not runtime traces</span></div>
+      <div class="metric"><strong>SQLite</strong><span>revisit every analysis</span></div>
+      <div class="metric"><strong>Fallback-ready</strong><span>works without an API key</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-features" id="features">
+  <div class="container">
+    <div class="section-heading">
+      <span class="section-kicker">Built around the beginner workflow</span>
+      <h2>From “where do I even start?” to a clear repository map.</h2>
+      <p>Every feature answers a real onboarding gap identified in the project research — orientation, key-file discovery, module relationships and trustworthy setup instructions.</p>
+    </div>
+
+    <div class="feature-grid">
+      <article class="feature-card feature-card-wide">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5v-12Z"></path><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 11h5"></path></svg>
+        </div>
+        <span class="feature-id">G01 · G08</span>
+        <h3>Interactive repository tree</h3>
+        <p>Browse the real folder structure returned by GitHub. Expand folders, filter by path and select any file without losing your place.</p>
+        <div class="feature-tags"><span>Lazy-rendered tree</span><span>Search</span><span>Selected-file highlight</span></div>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h7"></path><path d="m16 15 2 2 3-4"></path></svg>
+        </div>
+        <span class="feature-id">G03</span>
+        <h3>Grounded file explanations</h3>
+        <p>Get a concise purpose and 1–2 sentence summary based on the file's actual content, parsed symbols and imports — never on guessed functionality.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"></path><circle cx="12" cy="12" r="3.5"></circle></svg>
+        </div>
+        <span class="feature-id">G02</span>
+        <h3>Important-file detection</h3>
+        <p>Entry points, manifests and configuration files are scored using filename evidence and real references from manifests and documentation.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1.5"></rect><rect x="15" y="4" width="6" height="5" rx="1.5"></rect><rect x="9" y="15" width="6" height="5" rx="1.5"></rect><path d="M6 9v3h12V9M12 12v3"></path></svg>
+        </div>
+        <span class="feature-id">G04 · G05</span>
+        <h3>Execution-flow map</h3>
+        <p>A Mermaid diagram shows parsed import links as solid arrows and documented startup links as dashed inferences. Runtime traces are never claimed.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"></path><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+        </div>
+        <span class="feature-id">G06 · G07</span>
+        <h3>Evidence-based setup guide</h3>
+        <p>Prerequisites, install commands, environment keys and run steps are traced to a README or manifest. Missing details show an explicit UNKNOWN marker.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2"></path><circle cx="12" cy="12" r="9"></circle></svg>
+        </div>
+        <span class="feature-id">G09 · G10</span>
+        <h3>History with traceability</h3>
+        <p>Every analysis is stored in SQLite with its timestamp and status, so you can reopen a repository later and re-check the exact source paths.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-how" id="how-it-works">
+  <div class="container">
+    <div class="section-heading align-left">
+      <span class="section-kicker">How it works</span>
+      <h2>One URL. Four evidence-first stages.</h2>
+    </div>
+    <div class="steps-grid">
+      <article class="step-card">
+        <span class="step-number">01</span>
+        <h3>Paste a public repo URL</h3>
+        <p>We validate the URL and extract only the owner and repository name. Arbitrary URL fetching is blocked at the backend.</p>
+        <div class="step-source"><span>Input</span><code>github.com/owner/repo</code></div>
+      </article>
+      <article class="step-card">
+        <span class="step-number">02</span>
+        <h3>Fetch live GitHub evidence</h3>
+        <p>Metadata, languages, the recursive file tree and selected text files come from the GitHub REST API — not a hardcoded demo repository.</p>
+        <div class="step-source"><span>Source</span><code>GitHub REST API</code></div>
+      </article>
+      <article class="step-card">
+        <span class="step-number">03</span>
+        <h3>Explain and connect files</h3>
+        <p>Deterministic parsers find symbols and imports. If an LLM key is configured, a grounded prompt enriches explanations; otherwise fallback analysis is clearly labelled.</p>
+        <div class="step-source"><span>Source</span><code>source files + manifests</code></div>
+      </article>
+      <article class="step-card">
+        <span class="step-number">04</span>
+        <h3>Explore, then revisit</h3>
+        <p>Inspect the tree, flow and setup guide, then reopen the saved analysis from history without spending another GitHub request.</p>
+        <div class="step-source"><span>Source</span><code>SQLite analysis log</code></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-benefits">
+  <div class="container benefits-layout">
+    <div class="benefits-copy">
+      <span class="section-kicker">Why students use it</span>
+      <h2>Learn the shape of a codebase before reading every line.</h2>
+      <p>RepoRead AI is designed for the first ten minutes with an unfamiliar repository: the moment when important files, module boundaries and setup steps are hardest to find.</p>
+      <ul class="check-list">
+        <li><span class="check-icon">✓</span><div><strong>Spend time understanding, not clicking.</strong><p>See the whole tree and key-file reasons in one workspace.</p></div></li>
+        <li><span class="check-icon">✓</span><div><strong>Know what is evidence and what is inference.</strong><p>Source paths, confidence labels and unknown markers stay visible.</p></div></li>
+        <li><span class="check-icon">✓</span><div><strong>Prepare for vivas and code reviews.</strong><p>Explain architecture, module connections and local setup with citations.</p></div></li>
+        <li><span class="check-icon">✓</span><div><strong>Keep a study trail.</strong><p>Saved analyses make it easy to return to repositories from earlier labs.</p></div></li>
+      </ul>
+    </div>
+
+    <aside class="trust-card">
+      <div class="trust-card-head">
+        <span class="trust-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 10 4.1-1.6 7-5.6 7-10V6l-7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        </span>
+        <div><strong>Designed to be honest</strong><span>Trust rules built into the product</span></div>
+      </div>
+      <div class="trust-row"><span>Code execution</span><strong class="negative">Never</strong></div>
+      <div class="trust-row"><span>Private repositories</span><strong>Not supported</strong></div>
+      <div class="trust-row"><span>API keys in browser</span><strong class="negative">Never</strong></div>
+      <div class="trust-row"><span>Missing setup details</span><strong>Marked UNKNOWN</strong></div>
+      <div class="trust-row"><span>Flow diagram</span><strong>Static evidence</strong></div>
+      <p class="trust-footnote">AI output is labelled and every important claim points back to a repository path or documentation file.</p>
+      <a class="btn btn-secondary btn-block" href="{{ url_for('dashboard') }}">Open the analysis workspace</a>
+    </aside>
+  </div>
+</section>
+
+<section class="section section-cta">
+  <div class="container">
+    <div class="cta-card">
+      <div>
+        <span class="section-kicker">Ready when you are</span>
+        <h2>Open a repository. Get a map.</h2>
+        <p>Start with the public URL you were given in class, or try one of the sample repositories.</p>
+      </div>
+      <form class="repo-form cta-form" id="ctaRepoForm" novalidate>
+        <label class="sr-only" for="ctaRepoUrl">Public GitHub repository URL</label>
+        <div class="repo-input-shell">
+          <input id="ctaRepoUrl" name="repo_url" type="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" aria-describedby="ctaFormError">
+          <button class="btn btn-primary" type="submit">Analyse</button>
+        </div>
+        <p class="field-error" id="ctaFormError" role="alert" hidden></p>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
+{% endblock %}

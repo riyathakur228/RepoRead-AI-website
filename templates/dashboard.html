@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+{% block title %}Analysis workspace — RepoRead AI{% endblock %}
+{% block body_class %}page-dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+{% endblock %}
+
+{% block content %}
+<section class="dashboard-page">
+  <div class="container dashboard-container">
+    <div class="analysis-bar">
+      <div class="analysis-bar-copy">
+        <a class="back-link" href="{{ url_for('index') }}">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5 4 10l5 5"></path></svg>
+          Home
+        </a>
+        <div>
+          <span class="section-kicker">Analysis workspace</span>
+          <h1>Read a repository, layer by layer.</h1>
+        </div>
+      </div>
+      <form class="repo-form compact-form" id="dashboardRepoForm" novalidate>
+        <label class="sr-only" for="dashboardRepoUrl">Public GitHub repository URL</label>
+        <div class="repo-input-shell">
+          <span class="input-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4.3 1.3-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.9 2.8 5.8 3.1 5.8 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"></path></svg>
+          </span>
+          <input id="dashboardRepoUrl" name="repo_url" type="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" aria-describedby="dashboardFormError">
+          <button class="btn btn-primary" type="submit" id="dashboardAnalyseBtn">Analyse</button>
+          <button class="btn btn-secondary" type="button" id="dashboardSampleBtn">Try a Sample Repository</button>
+        </div>
+        <p class="field-error" id="dashboardFormError" role="alert" hidden></p>
+      </form>
+    </div>
+
+    <div id="emptyState" class="empty-state">
+      <div class="empty-orbit" aria-hidden="true">
+        <span class="orbit-node one"></span><span class="orbit-node two"></span><span class="orbit-node three"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H5a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M19 3h-2a2 2 0 0 0-2 2v3.5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Z"></path><path d="M7 13.5H5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-3.5a2 2 0 0 0-2-2Z"></path><path d="M12 6.5v5M12 11.5H8.5M12 11.5h3.5M12 11.5v4"></path></svg>
+      </div>
+      <span class="section-kicker">No repository loaded</span>
+      <h2>Start with a public GitHub URL.</h2>
+      <p>RepoRead AI fetches the actual repository tree, metadata and selected file contents. Nothing is hardcoded.</p>
+      <div class="sample-row centered">
+        <span>Try:</span>
+        <button class="sample-chip" type="button" data-repo="https://github.com/expressjs/express">expressjs/express</button>
+        <button class="sample-chip" type="button" data-repo="https://github.com/pallets/flask">pallets/flask</button>
+        <button class="sample-chip" type="button" data-repo="https://github.com/sindresorhus/got">sindresorhus/got</button>
+      </div>
+      <div class="empty-points">
+        <span>Public repositories only</span><span>No code executed</span><span>Saved to history</span>
+      </div>
+    </div>
+
+    <div id="analysisLoading" class="analysis-loading" hidden>
+      <div class="loading-card">
+        <div class="loading-head">
+          <span class="loader-ring" aria-hidden="true"></span>
+          <div>
+            <span class="section-kicker">Live analysis</span>
+            <h2 id="loadingTitle">Reading repository evidence…</h2>
+            <p id="loadingSubtitle">Fetching repository metadata, tree and selected files from GitHub.</p>
+          </div>
+        </div>
+        <ol class="progress-steps" id="progressSteps">
+          <li data-step="0"><span class="step-marker">1</span><div><strong>Validate repository URL</strong><small>Checking that the URL points to a public github.com repository.</small></div></li>
+          <li data-step="1"><span class="step-marker">2</span><div><strong>Fetch metadata and file tree</strong><small>Reading repository details, languages and the recursive directory tree.</small></div></li>
+          <li data-step="2"><span class="step-marker">3</span><div><strong>Read README and manifests</strong><small>Inspecting documentation and configuration files.</small></div></li>
+          <li data-step="3"><span class="step-marker">4</span><div><strong>Detect important files</strong><small>Scoring entry points, manifests and configuration by evidence.</small></div></li>
+          <li data-step="4"><span class="step-marker">5</span><div><strong>Generate explanations</strong><small>Parsing symbols, imports and building grounded file cards.</small></div></li>
+          <li data-step="5"><span class="step-marker">6</span><div><strong>Build flow and setup guide</strong><small>Resolving local imports and extracting documented commands.</small></div></li>
+          <li data-step="6"><span class="step-marker">7</span><div><strong>Save analysis</strong><small>Writing the result to the local SQLite history.</small></div></li>
+        </ol>
+        <div class="loading-note">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"></circle><path d="M10 6.5v4l2.5 1.5"></path></svg>
+          <span>Larger repositories or AI enrichment can take longer. Keep this tab open.</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="cancelAnalysisBtn" type="button">Cancel display</button>
+      </div>
+    </div>
+
+    <div id="analysisError" class="analysis-error" hidden>
+      <div class="error-card">
+        <span class="error-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5"></path><circle cx="12" cy="17" r=".6" fill="currentColor"></circle><path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg>
+        </span>
+        <div>
+          <span class="section-kicker">Analysis did not complete</span>
+          <h2 id="errorTitle">Something went wrong.</h2>
+          <p id="errorMessage"></p>
+          <div class="error-meta"><code id="errorCode"></code><span id="errorRepo"></span></div>
+          <div class="error-actions">
+            <button class="btn btn-primary" id="retryAnalysisBtn" type="button">Try again</button>
+            <button class="btn btn-ghost" id="newAnalysisBtn" type="button">Use another repository</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="analysisResult" class="analysis-result" hidden>
+      <div class="repo-header">
+        <div class="repo-title-block">
+          <div class="repo-eyebrow">
+            <span id="repoOwner">owner</span>
+            <span class="eyebrow-sep">/</span>
+            <span class="repo-visibility">Public</span>
+            <span class="status-pill is-sample" id="sampleBadge" hidden>Sample repository</span>
+            <span class="status-pill" id="analysisModeBadge">Heuristic mode</span>
+            <span class="status-pill subtle" id="aiProviderBadge">Deterministic fallback</span>
+          </div>
+          <h1 id="repoName">repository</h1>
+          <p id="repoDescription" class="repo-description"></p>
+          <div class="repo-meta-row">
+            <span class="meta-chip" id="branchChip">main</span>
+            <span class="meta-chip" id="languageChip">—</span>
+            <span class="meta-chip" id="starsChip">0 stars</span>
+            <span class="meta-chip" id="licenseChip">No license</span>
+            <span class="meta-chip" id="analyzedAtChip">—</span>
+          </div>
+        </div>
+        <div class="repo-actions">
+          <a class="btn btn-secondary btn-sm" id="githubLink" href="#" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v12h12v-4M12 4h4v4M16 4 8 12"></path></svg>
+            Open on GitHub
+          </a>
+          <button class="btn btn-ghost btn-sm" id="copyAnalysisUrlBtn" type="button">Copy link</button>
+          <button class="btn btn-primary btn-sm" id="reanalyzeBtn" type="button">Re-analyse</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-card"><span>Files</span><strong id="statFiles">0</strong><small>returned by GitHub</small></div>
+        <div class="stat-card"><span>Folders</span><strong id="statFolders">0</strong><small>in the tree</small></div>
+        <div class="stat-card"><span>Languages</span><strong id="statLanguages">0</strong><small>reported by GitHub</small></div>
+        <div class="stat-card"><span>Important files</span><strong id="statImportant">0</strong><small>evidence-ranked</small></div>
+        <div class="stat-card"><span>Flow nodes</span><strong id="statFlow">0</strong><small>static evidence</small></div>
+      </div>
+
+      <div id="warningStrip" class="warning-strip" hidden>
+        <div class="warning-strip-head">
+          <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6.5v3.5"></path><circle cx="10" cy="13.5" r=".5" fill="currentColor"></circle><path d="M8.6 3.4 2.5 14a1.6 1.6 0 0 0 1.4 2.4h12.2a1.6 1.6 0 0 0 1.4-2.4L11.4 3.4a1.6 1.6 0 0 0-2.8 0Z"></path></svg><strong>Analysis notes</strong></span>
+          <button class="text-button" id="toggleWarningsBtn" type="button" aria-expanded="true">Hide</button>
+        </div>
+        <ul id="warningList"></ul>
+      </div>
+
+      <div class="workspace-tabs" role="tablist" aria-label="Analysis sections">
+        <button class="workspace-tab is-active" id="tab-overview" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview" type="button">Overview</button>
+        <button class="workspace-tab" id="tab-explorer" role="tab" aria-selected="false" aria-controls="panel-explorer" data-tab="explorer" type="button">Explorer</button>
+        <button class="workspace-tab" id="tab-important" role="tab" aria-selected="false" aria-controls="panel-important" data-tab="important" type="button">Important files</button>
+        <button class="workspace-tab" id="tab-flow" role="tab" aria-selected="false" aria-controls="panel-flow" data-tab="flow" type="button">Execution flow</button>
+        <button class="workspace-tab" id="tab-setup" role="tab" aria-selected="false" aria-controls="panel-setup" data-tab="setup" type="button">Setup guide</button>
+        <button class="workspace-tab" id="tab-chat" role="tab" aria-selected="false" aria-controls="panel-chat" data-tab="chat" type="button">Ask RepoRead AI</button>
+      </div>
+
+      <section class="workspace-panel is-active" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview">
+        <div class="overview-grid">
+          <article class="panel-card architecture-card">
+            <div class="panel-card-head">
+              <div>
+                <span class="section-kicker">Architecture summary</span>
+                <h2>How the repository is organised</h2>
+              </div>
+              <span class="source-badge" id="architectureSource">heuristic</span>
+            </div>
+            <p class="architecture-text" id="architectureSummary"></p>
+            <div class="architecture-note">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"></circle><path d="M10 9.2v4.2M10 6.6v.2"></path></svg>
+              <span id="architectureNotice">Generated from repository metadata and parsed files. Verify against source paths.</span>
+            </div>
+          </article>
+
+          <article class="panel-card languages-card">
+            <div class="panel-card-head">
+              <div><span class="section-kicker">Languages</span><h2>Reported by GitHub</h2></div>
+            </div>
+            <div class="language-bars" id="languageBars"></div>
+            <p class="muted-note" id="languageNote">Language percentages are based on GitHub's language endpoint.</p>
+          </article>
+
+          <article class="panel-card folders-card">
+            <div class="panel-card-head">
+              <div><span class="section-kicker">Important folders</span><h2>What each folder is for</h2></div>
+            </div>
+            <div class="folder-list" id="folderList"></div>
+          </article>
+
+          <article class="panel-card details-card">
+            <div class="panel-card-head">
+              <div><span class="section-kicker">Repository details</span><h2>GitHub metadata</h2></div>
+            </div>
+            <dl class="detail-list" id="detailList"></dl>
+          </article>
+
+          <article class="panel-card trust-card-light span-two">
+            <div class="panel-card-head">
+              <div><span class="section-kicker">Traceability</span><h2>What this analysis does and does not claim</h2></div>
+            </div>
+            <div class="claim-grid">
+              <div><span class="claim-icon yes">✓</span><p><strong>Evidence used:</strong> repository metadata, file tree, README and selected manifests/source files fetched from GitHub.</p></div>
+              <div><span class="claim-icon yes">✓</span><p><strong>Detected links:</strong> import relationships parsed from selected source files, with matching repository paths.</p></div>
+              <div><span class="claim-icon no">×</span><p><strong>Not a runtime trace:</strong> the flow diagram is static inference and startup links are labelled as inferred.</p></div>
+              <div><span class="claim-icon no">×</span><p><strong>No execution:</strong> RepoRead AI never runs repository code, scripts or setup commands.</p></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="workspace-panel" id="panel-explorer" role="tabpanel" aria-labelledby="tab-explorer" data-panel="explorer" hidden>
+        <div class="explorer-grid">
+          <aside class="explorer-panel" aria-label="Repository explorer">
+            <div class="explorer-head">
+              <div>
+                <span class="section-kicker">Repository explorer</span>
+                <h2 id="treeRepoName">Repository</h2>
+              </div>
+              <span class="file-count-badge" id="treeFileCount">0 files</span>
+            </div>
+            <div class="tree-search">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+              <input id="treeSearch" type="search" placeholder="Filter paths…" autocomplete="off" aria-label="Filter repository paths">
+              <button class="icon-button" id="clearTreeSearch" type="button" aria-label="Clear filter" hidden>×</button>
+            </div>
+            <div class="tree-filter-row">
+              <label class="sr-only" for="treeTypeFilter">Filter files by type</label>
+              <select id="treeTypeFilter" aria-label="Filter files by type">
+                <option value="all">All file types</option>
+                <option value="code">Source code</option>
+                <option value="config">Configuration</option>
+                <option value="docs">Documentation</option>
+                <option value="data">Data &amp; assets</option>
+                <option value="other">Other files</option>
+              </select>
+              <span class="tree-filter-note" id="treeFilterNote"></span>
+            </div>
+            <div class="tree-root-line" id="treeRootLine"></div>
+            <div class="tree-container" id="treeContainer" role="tree" aria-label="Repository files and folders">
+              <div class="tree-loading"><span class="mini-spinner"></span> Loading repository tree…</div>
+            </div>
+            <div class="tree-foot">
+              <span id="treeTruncationNote" class="muted-note"></span>
+              <div class="tree-legend"><span><i class="legend-dot folder"></i>Folder</span><span><i class="legend-dot file"></i>File</span><span><i class="legend-dot selected"></i>Selected</span></div>
+            </div>
+          </aside>
+
+          <section class="file-panel" id="filePanel" aria-live="polite" aria-label="Selected file explanation">
+            <div class="file-empty" id="fileEmptyState">
+              <span class="file-empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"></path><path d="M14 3v6h6M8 13h8M8 17h5"></path></svg>
+              </span>
+              <h2>Select a file from the tree</h2>
+              <p>You'll get its purpose, an evidence-based summary, detected symbols, imports and related repository paths.</p>
+            </div>
+            <div id="fileLoading" class="file-loading" hidden>
+              <span class="loader-ring small"></span>
+              <div><strong>Reading file evidence…</strong><p>Fetching the file from GitHub and preparing its explanation.</p></div>
+            </div>
+            <div id="fileError" class="file-error" hidden>
+              <span class="error-icon small">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5"></path><circle cx="12" cy="17" r=".6" fill="currentColor"></circle><path d="M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg>
+              </span>
+              <div><h3>File explanation unavailable</h3><p id="fileErrorMessage"></p><button class="btn btn-ghost btn-sm" id="retryFileBtn" type="button">Try again</button></div>
+            </div>
+            <div id="fileContent" class="file-content" hidden>
+              <div class="file-head">
+                <div class="file-title-row">
+                  <span class="file-type-icon" id="fileTypeIcon">PY</span>
+                  <div>
+                    <span class="section-kicker">Selected file</span>
+                    <h2 id="fileName">file.py</h2>
+                  </div>
+                </div>
+                <div class="file-head-actions">
+                  <a class="btn btn-ghost btn-xs" id="fileSourceLink" href="#" target="_blank" rel="noopener noreferrer">View source</a>
+                  <button class="btn btn-secondary btn-xs" id="explainDetailBtn" type="button" title="Ask for a longer, section-by-section explanation of this file">Explain in more detail</button>
+                  <button class="btn btn-ghost btn-xs" id="refreshFileBtn" type="button">Refresh explanation</button>
+                </div>
+              </div>
+              <div class="file-path-row">
+                <code id="filePath">src/file.py</code>
+                <button class="copy-icon-btn" id="copyFilePathBtn" type="button" aria-label="Copy file path">Copy</button>
+              </div>
+              <div class="file-badge-row">
+                <span class="meta-chip" id="fileTypeChip">Python</span>
+                <span class="meta-chip" id="fileConfidenceChip">Medium confidence</span>
+                <span class="meta-chip" id="fileSourceChip">Heuristic</span>
+              </div>
+              <div class="file-section purpose-section">
+                <h3>Purpose</h3>
+                <p id="filePurpose"></p>
+              </div>
+              <div class="file-section summary-section">
+                <div class="file-section-head"><h3>Explanation</h3><span class="ai-chip" id="fileAiChip" hidden>AI-assisted</span></div>
+                <p id="fileSummary"></p>
+                <p class="muted-note" id="fileAiNote"></p>
+              </div>
+              <div class="file-section-grid">
+                <div class="file-section">
+                  <h3>Important functions / classes</h3>
+                  <div id="fileSymbols" class="chip-list"></div>
+                </div>
+                <div class="file-section">
+                  <h3>Imports / dependencies</h3>
+                  <div id="fileImports" class="chip-list"></div>
+                </div>
+              </div>
+              <div class="file-section">
+                <h3>Related repository paths</h3>
+                <div id="fileRelated" class="related-list"></div>
+              </div>
+              <div class="file-evidence-note">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"></circle><path d="M10 9.2v4.2M10 6.6v.2"></path></svg>
+                <span>This explanation is based on the file's actual text, parsed symbols and resolved local imports. It does not claim runtime behaviour.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="workspace-panel" id="panel-important" role="tabpanel" aria-labelledby="tab-important" data-panel="important" hidden>
+        <div class="panel-heading-row">
+          <div>
+            <span class="section-kicker">Important files</span>
+            <h2>Start with these files</h2>
+            <p>Ranked using filename conventions, manifest references and documentation mentions. “Likely” does not mean guaranteed entry point.</p>
+          </div>
+          <span class="count-badge" id="importantCount">0 files</span>
+        </div>
+        <div class="important-grid" id="importantGrid"></div>
+      </section>
+
+      <section class="workspace-panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" data-panel="flow" hidden>
+        <div class="panel-heading-row">
+          <div>
+            <span class="section-kicker">Execution flow</span>
+            <h2>Module connections from repository evidence</h2>
+            <p>Solid arrows come from parsed local imports. A dashed startup arrow is inferred from a documented command or manifest script.</p>
+          </div>
+          <div class="flow-actions">
+            <div class="flow-zoom-controls" role="group" aria-label="Diagram zoom controls">
+              <button class="btn btn-ghost btn-sm" id="flowZoomOutBtn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+              <span class="flow-zoom-label" id="flowZoomLabel" aria-live="polite">100%</span>
+              <button class="btn btn-ghost btn-sm" id="flowZoomInBtn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+              <button class="btn btn-secondary btn-sm" id="flowFitBtn" type="button" title="Fit the diagram to the panel">Fit to screen</button>
+              <button class="btn btn-ghost btn-sm" id="flowResetBtn" type="button" title="Reset the view">Reset</button>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="copyMermaidBtn" type="button">Copy diagram code</button>
+          </div>
+        </div>
+        <div class="flow-legend">
+          <span><i class="flow-line solid"></i> Detected import</span>
+          <span><i class="flow-line dashed"></i> Inferred startup link</span>
+          <span><i class="flow-node-dot entry"></i> Entry-point candidate</span>
+          <span><i class="flow-node-dot file"></i> Module</span>
+        </div>
+        <div class="flow-card">
+          <div class="mermaid-wrap" id="mermaidWrap">
+            <div class="diagram-loading" id="diagramLoading"><span class="mini-spinner"></span> Rendering diagram…</div>
+            <div class="mermaid" id="mermaidDiagram"></div>
+          </div>
+          <div class="flow-fallback" id="flowFallback" hidden>
+            <div class="fallback-nodes" id="fallbackNodes"></div>
+            <p class="muted-note">The Mermaid library could not load, so this accessible node/edge view is shown instead.</p>
+          </div>
+          <div class="flow-meta">
+            <div><span>Nodes</span><strong id="flowNodeCount">0</strong></div>
+            <div><span>Detected imports</span><strong id="flowImportCount">0</strong></div>
+            <div><span>Inferred links</span><strong id="flowInferredCount">0</strong></div>
+            <div><span>Parsed languages</span><strong id="flowLanguages">—</strong></div>
+          </div>
+        </div>
+        <div class="flow-details-grid">
+          <article class="panel-card">
+            <div class="panel-card-head"><div><span class="section-kicker">Startup evidence</span><h2>Detected startup link</h2></div></div>
+            <div id="startupInfo" class="startup-info"></div>
+          </article>
+          <article class="panel-card">
+            <div class="panel-card-head"><div><span class="section-kicker">Relationships</span><h2>Every rendered edge</h2></div></div>
+            <div id="flowEdgeList" class="edge-list"></div>
+          </article>
+        </div>
+        <div class="flow-notes" id="flowNotes"></div>
+        <p class="disclaimer" id="flowDisclaimer"></p>
+      </section>
+
+      <section class="workspace-panel" id="panel-setup" role="tabpanel" aria-labelledby="tab-setup" data-panel="setup" hidden>
+        <div class="panel-heading-row">
+          <div>
+            <span class="section-kicker">Run this project locally</span>
+            <h2>Evidence-based setup guide</h2>
+            <p>Commands are copied from documentation or clearly derived from an existing manifest. Missing details are marked <code>[UNKNOWN]</code>.</p>
+          </div>
+          <span class="count-badge" id="setupUnknownCount">0 unknowns</span>
+        </div>
+        <div class="setup-safety-note">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v4.5c0 3.8 2.5 7 7 8.5 4.5-1.5 7-4.7 7-8.5V6l-7-3Z"></path><path d="m8.5 10 2 2 3.5-3.5"></path></svg>
+          <span><strong>Read-only guidance:</strong> RepoRead AI never executes these commands or repository scripts. Review each command before running it yourself.</span>
+        </div>
+        <div class="setup-steps" id="setupSteps"></div>
+        <div class="setup-lower-grid">
+          <article class="panel-card">
+            <div class="panel-card-head"><div><span class="section-kicker">Environment</span><h2>Variable names found</h2></div></div>
+            <div id="envVariables" class="env-list"></div>
+          </article>
+          <article class="panel-card">
+            <div class="panel-card-head"><div><span class="section-kicker">Uncertainty</span><h2>Unknowns and notes</h2></div></div>
+            <div id="setupUnknowns" class="unknown-list"></div>
+          </article>
+        </div>
+        <div class="setup-sources">
+          <span class="section-kicker">Evidence files used</span>
+          <div id="setupSources" class="source-chip-list"></div>
+        </div>
+      </section>
+
+      <section class="workspace-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" data-panel="chat" hidden>
+        <div class="panel-heading-row">
+          <div>
+            <span class="section-kicker">Ask RepoRead AI · Gemini</span>
+            <h2>Questions about this repository</h2>
+            <p>Real Gemini answers grounded in the files retrieved for this analysis. Every answer cites exact paths; anything the repository does not establish is marked UNKNOWN.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="chatClearBtn" type="button">Clear conversation</button>
+        </div>
+        <div class="role-switcher" role="radiogroup" aria-label="Assistant role">
+          <label class="role-option">
+            <input type="radio" name="chatRole" value="student" checked>
+            <span><strong>Student / Contributor</strong><small>Simple steps, key files, terminology</small></span>
+          </label>
+          <label class="role-option">
+            <input type="radio" name="chatRole" value="mentor">
+            <span><strong>TA / Mentor</strong><small>Architecture, boundaries, review notes</small></span>
+          </label>
+        </div>
+        <p class="role-note" id="chatRoleNote">Student mode: step-by-step explanations, beginner-friendly files and terminology.</p>
+        <div class="chat-shell">
+          <div class="chat-thread" id="chatMessages" aria-live="polite" aria-label="Conversation"></div>
+          <div class="chat-loading" id="chatLoading" hidden>
+            <span class="mini-spinner"></span> Gemini is reading the loaded repository context…
+          </div>
+          <div class="chat-error" id="chatError" hidden>
+            <p id="chatErrorMessage"></p>
+            <button class="btn btn-secondary btn-sm" id="chatRetryBtn" type="button" hidden>Retry last question</button>
+          </div>
+          <div class="chat-suggestions" id="chatSuggestions" aria-label="Suggested questions"></div>
+          <form class="chat-form" id="chatForm" autocomplete="off">
+            <label class="sr-only" for="chatInput">Ask a question about this repository</label>
+            <input id="chatInput" type="text" maxlength="500" placeholder="e.g. Where does the application start?" aria-label="Ask a question about this repository">
+            <button class="btn btn-primary" id="chatSendBtn" type="submit">Ask</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+{% endblock %}
