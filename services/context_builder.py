@@ -67,7 +67,10 @@ def capture_repo_context(
     warnings: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Capture a bounded snapshot of loaded repository evidence."""
-    flat_paths = flatten_tree_paths(tree)
+    # ``flatten_tree_paths`` returns a set for fast membership checks, but the
+    # captured context is persisted as JSON. Keep a stable list for the stored
+    # ``fileTree`` field.
+    flat_paths = sorted(flatten_tree_paths(tree))
     allowed = set(flat_paths)
     readme = None
     if readme_path and readme_path in contents:
@@ -152,7 +155,7 @@ def load_repo_context(
     overview = overview or _load((outputs or {}).get("overview_json"), {})
     tree = tree or _load((outputs or {}).get("tree_json"), {})
     important_files = important_files or _load((outputs or {}).get("important_files_json"), [])
-    flat_paths = flatten_tree_paths(tree)
+    flat_paths = sorted(flatten_tree_paths(tree))
     flow = _load((outputs or {}).get("execution_flow_json"), {})
     setup = _load((outputs or {}).get("setup_json"), {})
     return {
