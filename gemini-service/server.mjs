@@ -94,32 +94,63 @@ function translateSdkError(error) {
   return new ServiceError(502, 'gemini_unavailable', `Gemini could not generate a response. Details: ${safeErrorDetail(message)}`);
 }
 
+function isTransientGeminiError(error) {
+  const status = Number(error && error.status ? error.status : 0);
+  const message = String(error && error.message ? error.message : '');
+  return status === 503 || status === 429 ||
+    /high demand|unavailable|rate limit|quota|timeout|timed out/i.test(message);
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function generateJson(system, prompt, maxOutputTokens = 16384) {
   const ai = getClient();
-  let response;
-  try {
-    response = await ai.models.generateContent({
-      model: MODEL,
-      contents: prompt,
-      config: {
-        systemInstruction: system,
-        temperature: 0.2,
-        maxOutputTokens,
-        thinkingConfig: { thinkingLevel: 'minimal' },
-        responseMimeType: 'application/json',
-      },
-    });
-  } catch (error) {
-    console.error(`Gemini request failed: ${translateSdkError(error).code}`);
-    throw translateSdkError(error);
+  const attempts = 3;
+  let lastError;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: MODEL,
+        contents: prompt,
+        config: {
+          systemInstruction: system,
+          temperature: 0.2,
+          maxOutputTokens,
+          thinkingConfig: { thinkingLevel: 'minimal' },
+          responseMimeType: 'application/json',
+        },
+      });
+    } catch (error) {
+      lastError = error;
+      const translated = translateSdkError(error);
+      console.error(`Gemini request failed: ${translated.code}`);
+      if (isTransientGeminiError(error) && attempt < attempts) {
+        await delay(attempt * 2000);
+        continue;
+      }
+      throw translated;
+    }
+
+    const text = typeof response?.text === 'function' ? response.text() : response?.text;
+    if (!text || !String(text).trim()) {
+      lastError = new ServiceError(502, 'gemini_empty_response', 'Gemini returned an empty response.');
+      if (attempt < attempts) {
+        await delay(attempt * 2000);
+        continue;
+      }
+      throw lastError;
+    }
+    try {
+      return parseJsonObject(String(text));
+    } catch (error) {
+      throw new ServiceError(502, 'gemini_bad_response', error.message || 'Gemini returned an unexpected response.');
+    }
   }
-  const text = typeof response?.text === 'function' ? response.text() : response?.text;
-  if (!text || !String(text).trim()) throw new ServiceError(502, 'gemini_empty_response', 'Gemini returned an empty response.');
-  try {
-    return parseJsonObject(String(text));
-  } catch (error) {
-    throw new ServiceError(502, 'gemini_bad_response', error.message || 'Gemini returned an unexpected response.');
-  }
+  throw translateSdkError(lastError);
 }
 
 function readBody(request) {
