@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 import services.repository_analyzer as analyzer
@@ -126,6 +128,18 @@ def test_analysis_uses_deterministic_fallback_without_ai_key(app_context, monkey
     assert result["file_summaries"]
 
 
+def test_captured_repo_context_is_json_serializable(app_context, monkeypatch):
+    _install_fake_client(monkeypatch)
+    result = analyzer.analyze_repository("https://github.com/owner/demo")
+
+    context = result["repo_context"]
+    assert isinstance(context["fileTree"], list)
+    assert context["fileTree"] == ["README.md", "app.py"]
+    assert isinstance(context["allowedPaths"], list)
+    # Regression: a set in fileTree previously failed database.save_analysis.
+    assert json.loads(json.dumps(context))["fileTree"] == ["README.md", "app.py"]
+
+
 def test_analysis_merges_grounded_ai_output(app_context, monkeypatch):
     _install_fake_client(monkeypatch)
     _install_ai(
@@ -191,3 +205,4 @@ def test_ai_failure_falls_back_transparently(app_context, monkeypatch):
     assert any(w["code"] == "ai_unavailable" for w in result["warnings"])
     assert result["overview"]["architecture_summary_source"] == "heuristic"
     assert result["setup_guide"]["steps"]
+
