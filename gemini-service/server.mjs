@@ -69,6 +69,12 @@ function getClient() {
   return client;
 }
 
+function safeErrorDetail(message) {
+  let detail = String(message || '').slice(0, 300);
+  if (API_KEY) detail = detail.split(API_KEY).join('[redacted]');
+  return detail.replace(/(key|token)=[^\s&]+/gi, '$1=[redacted]');
+}
+
 function translateSdkError(error) {
   const message = String(error && error.message ? error.message : 'Gemini request failed.');
   const status = Number(error && error.status ? error.status : 0);
@@ -85,7 +91,7 @@ function translateSdkError(error) {
   if (lower.includes('timeout') || lower.includes('timed out')) {
     return new ServiceError(504, 'gemini_timeout', 'Gemini did not respond in time. Try again shortly.');
   }
-  return new ServiceError(502, 'gemini_unavailable', 'Gemini could not generate a response. Check the API key, model name and network connection.');
+  return new ServiceError(502, 'gemini_unavailable', `Gemini could not generate a response. Details: ${safeErrorDetail(message)}`);
 }
 
 async function generateJson(system, prompt, maxOutputTokens = 16384) {
