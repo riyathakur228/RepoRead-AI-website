@@ -75,9 +75,25 @@ export function normalizeAskResponse(payload, context) {
   };
 }
 
+function firstText(payload, keys) {
+  for (const key of keys) {
+    const value = payload && payload[key];
+    if (typeof value === 'string' && value.trim()) return value;
+    if (value && typeof value === 'object') {
+      const nested = firstText(value, ['text', 'content', 'markdown', 'body', 'value']);
+      if (nested) return nested;
+    }
+  }
+  return '';
+}
+
 export function normalizePrResponse(payload) {
+  const content = firstText(payload, [
+    'content', 'text', 'markdown', 'body', 'post', 'document',
+    'pressRelease', 'linkedInPost', 'pitch', 'mediaKit', 'introduction',
+  ]);
   return {
-    content: cleanText(payload.content),
+    content: cleanText(content),
     verifiedFacts: stringList(payload.verifiedFacts),
     unknowns: stringList(payload.unknowns || payload.unknown),
     userClaimsUsed: stringList(payload.userClaimsUsed),
