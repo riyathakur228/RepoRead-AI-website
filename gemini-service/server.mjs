@@ -55,8 +55,18 @@ loadLocalEnv();
 
 const API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+const FALLBACK_MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
 const PORT = Number(process.env.GEMINI_SERVICE_PORT || 5051);
 let client = null;
+
+function modelCandidates() {
+  const out = [];
+  for (const m of [MODEL, ...FALLBACK_MODELS]) {
+    const name = String(m || '').trim();
+    if (name && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
 
 function getClient() {
   if (!API_KEY) {
@@ -76,23 +86,23 @@ function safeErrorDetail(message) {
   return detail.replace(/(key|token)=[^\s&]+/gi, '$1=[redacted]');
 }
 
-function translateSdkError(error) {
+function translateSdkError(error, modelName = MODEL) {
   const message = String(error && error.message ? error.message : 'Gemini request failed.');
   const status = Number(error && error.status ? error.status : 0);
   const lower = message.toLowerCase();
   if (status === 429 || lower.includes('rate limit') || lower.includes('quota')) {
-    return new ServiceError(429, 'gemini_rate_limit', 'The Gemini API rate limit or quota was reached. Wait and retry, or check your API plan.');
+    return new ServiceError(429, 'gemini_rate_limit', `Gemini rate limit or quota was reached for ${modelName}. Wait and retry, or check your API plan.`);
   }
   if (status === 401 || status === 403 || lower.includes('api key') || lower.includes('api_key') || lower.includes('unauthenticated')) {
     return new ServiceError(401, 'gemini_auth_failed', 'Gemini rejected the configured API key. Check GEMINI_API_KEY on the server.');
   }
   if (status === 404 || lower.includes('not found')) {
-    return new ServiceError(502, 'gemini_model_unavailable', `Gemini could not find the configured model (${MODEL}). Check GEMINI_MODEL.`);
+    return new ServiceError(502, 'gemini_model_unavailable', `Gemini could not find model ${modelName}. Check GEMINI_MODEL.`);
   }
   if (lower.includes('timeout') || lower.includes('timed out')) {
-    return new ServiceError(504, 'gemini_timeout', 'Gemini did not respond in time. Try again shortly.');
+    return new ServiceError(504, 'gemini_timeout', `Gemini did not respond in time for ${modelName}. Try again shortly.`);
   }
-  return new ServiceError(502, 'gemini_unavailable', `Gemini could not generate a response. Details: ${safeErrorDetail(message)}`);
+  return new ServiceError(502, 'gemini_unavailable', `Gemini could not generate a response from ${modelName}. Details: ${safeErrorDetail(message)}`);
 }
 
 function isTransientGeminiError(error) {
@@ -108,50 +118,63 @@ function delay(ms) {
 
 async function generateJson(system, prompt, maxOutputTokens = 16384) {
   const ai = getClient();
-  const attempts = 3;
+  const models = modelCandidates();
   let lastError;
 
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    let response;
-    try {
-      response = await ai.models.generateContent({
-        model: MODEL,
-        contents: prompt,
-        config: {
-          systemInstruction: system,
-          temperature: 0.2,
-          maxOutputTokens,
-          thinkingConfig: { thinkingLevel: 'minimal' },
-          responseMimeType: 'application/json',
-        },
-      });
-    } catch (error) {
-      lastError = error;
-      const translated = translateSdkError(error);
-      console.error(`Gemini request failed: ${translated.code}`);
-      if (isTransientGeminiError(error) && attempt < attempts) {
-        await delay(attempt * 2000);
-        continue;
+  for (let i = 0; i < models.length; i += 1) {
+    const modelName = models[i];
+    const attempts = 2;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      let response;
+      try {
+        response = await ai.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config: {
+            systemInstruction: system,
+            temperature: 0.2,
+            maxOutputTokens,
+            thinkingConfig: { thinkingLevel: 'minimal' },
+            responseMimeType: 'application/json',
+          },
+        });
+      } catch (error) {
+        lastError = error;
+        const translated = translateSdkError(error, modelName);
+        console.error(`Gemini request failed (${modelName}, attempt ${attempt}/${attempts}): ${translated.code}`);
+        const canFallbackModel = i < models.length - 1 && (isTransientGeminiError(error) || translated.code === 'gemini_model_unavailable');
+        if (isTransientGeminiError(error) && attempt < attempts) {
+          await delay(attempt * 1500);
+          continue;
+        }
+        if (canFallbackModel) {
+          console.warn(`Falling back from ${modelName} to ${models[i + 1]}`);
+          break;
+        }
+        throw translated;
       }
-      throw translated;
-    }
 
-    const text = typeof response?.text === 'function' ? response.text() : response?.text;
-    if (!text || !String(text).trim()) {
-      lastError = new ServiceError(502, 'gemini_empty_response', 'Gemini returned an empty response.');
-      if (attempt < attempts) {
-        await delay(attempt * 2000);
-        continue;
+      const text = typeof response?.text === 'function' ? response.text() : response?.text;
+      if (!text || !String(text).trim()) {
+        lastError = new ServiceError(502, 'gemini_empty_response', `Gemini returned an empty response from ${modelName}.`);
+        if (attempt < attempts) {
+          await delay(attempt * 1500);
+          continue;
+        }
+        if (i < models.length - 1) {
+          console.warn(`Empty response from ${modelName}, falling back to ${models[i + 1]}`);
+          break;
+        }
+        throw lastError;
       }
-      throw lastError;
-    }
-    try {
-      return parseJsonObject(String(text));
-    } catch (error) {
-      throw new ServiceError(502, 'gemini_bad_response', error.message || 'Gemini returned an unexpected response.');
+      try {
+        return { payload: parseJsonObject(String(text)), model: modelName };
+      } catch (error) {
+        throw new ServiceError(502, 'gemini_bad_response', error.message || `Gemini returned an unexpected response from ${modelName}.`);
+      }
     }
   }
-  throw translateSdkError(lastError);
+  throw translateSdkError(lastError, models[models.length - 1] || MODEL);
 }
 
 function readBody(request) {
@@ -226,18 +249,18 @@ async function handle(request, response) {
   }
   if (url.pathname === '/ask' && request.method === 'POST') {
     const input = validateAsk(await readBody(request));
-    const payload = await generateJson(
+    const { payload, model } = await generateJson(
       systemInstructionFor(input.role),
       buildAskPrompt({ question: input.question, context: input.repoContext, chatHistory: input.chatHistory })
     );
     const result = normalizeAskResponse(payload, input.repoContext);
     if (!result.answer) throw new ServiceError(502, 'gemini_bad_response', 'Gemini returned no answer text.');
-    send(response, 200, { ...result, model: MODEL, role: input.role, grounded: true });
+    send(response, 200, { ...result, model, role: input.role, grounded: true });
     return;
   }
   if (url.pathname === '/pr/generate' && request.method === 'POST') {
     const input = validatePr(await readBody(request));
-    const payload = await generateJson(
+    const { payload, model } = await generateJson(
       systemInstructionForPr(),
       buildPrPrompt({ moduleKey: input.moduleKey, tone: input.tone, length: input.length, context: input.repoContext, userDetails: input.userDetails }),
       16384
@@ -248,7 +271,7 @@ async function handle(request, response) {
       const sample = safeErrorDetail(JSON.stringify(payload || {}));
       throw new ServiceError(502, 'gemini_bad_response', `Gemini returned no content. JSON keys: ${keys}. Sample: ${sample}`);
     }
-    send(response, 200, { ...result, model: MODEL, module: input.moduleKey, tone: input.tone, length: input.length, grounded: true });
+    send(response, 200, { ...result, model, module: input.moduleKey, tone: input.tone, length: input.length, grounded: true });
     return;
   }
   send(response, 404, { error: { code: 'not_found', message: 'That Gemini service endpoint does not exist.' } });
