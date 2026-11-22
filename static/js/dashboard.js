@@ -483,7 +483,7 @@
     setText("repoName", overview.repo_name || data.repo_name, "repository");
     setText(
       "repoDescription",
-      textOr(overview.description, "No repository description was returned by GitHub.")
+      textOr(overview.description, "GitHub did not provide a description for this repository.")
     );
 
     const mode = data.analysis_mode || overview.analysis_mode || "heuristic";
@@ -2241,3 +2241,4 @@
     init();
   }
 })();
+
