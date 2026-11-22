@@ -26,6 +26,9 @@ def app(tmp_path):
             "LLM_API_KEY": "",
             "LLM_MODEL": "",
             "LLM_BASE_URL": "",
+            # Never let a developer's real credentials change test expectations.
+            "GITHUB_TOKEN": "",
+            "GEMINI_API_KEY": "",
         }
     )
     yield application
@@ -40,3 +43,4 @@ def client(app):
 def app_context(app):
     with app.app_context():
         yield app
+
