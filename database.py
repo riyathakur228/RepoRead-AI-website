@@ -25,8 +25,21 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _json_default(value: Any) -> Any:
+    """Convert unordered containers to JSON-safe ordered containers."""
+    if isinstance(value, (set, frozenset)):
+        return sorted(value)
+    if isinstance(value, tuple):
+        return list(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 def _json(value: Any, default: Any) -> str:
-    return json.dumps(default if value is None else value, ensure_ascii=False)
+    return json.dumps(
+        default if value is None else value,
+        ensure_ascii=False,
+        default=_json_default,
+    )
 
 
 @contextmanager
@@ -661,4 +674,4 @@ def history_stats() -> dict[str, int]:
         "total": int(row["total"] or 0),
         "completed": int(row["completed"] or 0),
         "repositories": int(row["repositories"] or 0),
-    }
+    } 
